@@ -2,7 +2,13 @@
 
 A React Native Task Manager application built with Expo that allows users to manage their daily tasks efficiently.
 
-## 📱 Features
+## � Download
+
+**[Download APK for Android](https://expo.dev/artifacts/eas/svmHrqawEo8wPHGu7yhmmD.apk)**
+
+> Simply download and install the APK on your Android device to start using the app!
+
+## �📱 Features
 
 - **Add Tasks**: Create new tasks with descriptions
 - **Complete Tasks**: Mark tasks as complete with visual feedback (strikethrough and color change)
