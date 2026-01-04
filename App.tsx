@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,11 +7,16 @@ import {
   TouchableOpacity,
   StatusBar,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { Task } from './types/Task';
 import TaskInput from './components/TaskInput';
 import TaskList from './components/TaskList';
+
+// Storage key for tasks
+const TASKS_STORAGE_KEY = '@task_manager_tasks';
 
 /**
  * Main App Content Component
@@ -20,7 +25,57 @@ import TaskList from './components/TaskList';
 const AppContent: React.FC = () => {
   // State for managing tasks
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const { isDark, toggleTheme, colors } = useTheme();
+
+  /**
+   * Load tasks from AsyncStorage on app start
+   */
+  useEffect(() => {
+    loadTasks();
+  }, []);
+
+  /**
+   * Save tasks to AsyncStorage whenever tasks change
+   */
+  useEffect(() => {
+    if (!isLoading) {
+      saveTasks(tasks);
+    }
+  }, [tasks, isLoading]);
+
+  /**
+   * Load tasks from persistent storage
+   */
+  const loadTasks = async () => {
+    try {
+      const storedTasks = await AsyncStorage.getItem(TASKS_STORAGE_KEY);
+      if (storedTasks) {
+        const parsedTasks = JSON.parse(storedTasks);
+        // Convert date strings back to Date objects
+        const tasksWithDates = parsedTasks.map((task: Task) => ({
+          ...task,
+          createdAt: new Date(task.createdAt),
+        }));
+        setTasks(tasksWithDates);
+      }
+    } catch (error) {
+      console.error('Error loading tasks:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Save tasks to persistent storage
+   */
+  const saveTasks = async (tasksToSave: Task[]) => {
+    try {
+      await AsyncStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasksToSave));
+    } catch (error) {
+      console.error('Error saving tasks:', error);
+    }
+  };
 
   /**
    * Add a new task to the list
@@ -55,6 +110,20 @@ const AppContent: React.FC = () => {
   const deleteTask = (id: string) => {
     setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
   };
+
+  // Show loading indicator while loading tasks
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.container, styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={colors.background}
+        />
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading tasks...</Text>
+      </SafeAreaView>
+    );
+  }
 
   // Calculate stats
   const completedCount = tasks.filter(t => t.completed).length;
@@ -205,5 +274,14 @@ const styles = StyleSheet.create({
     marginTop: 2,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+  },
+  loadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    fontWeight: '500',
   },
 });
