@@ -56,6 +56,10 @@ const AppContent: React.FC = () => {
     setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
   };
 
+  // Calculate stats
+  const completedCount = tasks.filter(t => t.completed).length;
+  const pendingCount = tasks.length - completedCount;
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <StatusBar
@@ -63,23 +67,46 @@ const AppContent: React.FC = () => {
         backgroundColor={colors.background}
       />
       
-      {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <View>
-          <Text style={[styles.title, { color: colors.text }]}>Task Manager</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Organize your day efficiently
-          </Text>
+      {/* Header Section */}
+      <View style={styles.headerContainer}>
+        <View style={styles.headerTop}>
+          <View style={styles.greeting}>
+            <Text style={[styles.greetingText, { color: colors.textSecondary }]}>
+              {getGreeting()}
+            </Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              My Tasks
+            </Text>
+          </View>
+          
+          {/* Theme Toggle Button */}
+          <TouchableOpacity
+            style={[
+              styles.themeButton,
+              { 
+                backgroundColor: isDark ? colors.primaryLight : colors.backgroundSecondary,
+              }
+            ]}
+            onPress={toggleTheme}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.themeIcon}>{isDark ? '☀️' : '🌙'}</Text>
+          </TouchableOpacity>
         </View>
-        
-        {/* Theme Toggle Button */}
-        <TouchableOpacity
-          style={[styles.themeButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          onPress={toggleTheme}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.themeIcon}>{isDark ? '☀️' : '🌙'}</Text>
-        </TouchableOpacity>
+
+        {/* Stats Cards */}
+        {tasks.length > 0 && (
+          <View style={styles.statsContainer}>
+            <View style={[styles.statCard, { backgroundColor: colors.primaryLight }]}>
+              <Text style={[styles.statNumber, { color: colors.primary }]}>{pendingCount}</Text>
+              <Text style={[styles.statLabel, { color: colors.primary }]}>Pending</Text>
+            </View>
+            <View style={[styles.statCard, { backgroundColor: colors.successLight }]}>
+              <Text style={[styles.statNumber, { color: colors.success }]}>{completedCount}</Text>
+              <Text style={[styles.statLabel, { color: colors.success }]}>Completed</Text>
+            </View>
+          </View>
+        )}
       </View>
 
       {/* Task Input */}
@@ -93,6 +120,16 @@ const AppContent: React.FC = () => {
       />
     </SafeAreaView>
   );
+};
+
+/**
+ * Get greeting based on time of day
+ */
+const getGreeting = (): string => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning ☀️';
+  if (hour < 17) return 'Good afternoon 🌤️';
+  return 'Good evening 🌙';
 };
 
 /**
@@ -112,31 +149,61 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
-  header: {
+  headerContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
+    alignItems: 'flex-start',
+  },
+  greeting: {
+    flex: 1,
+  },
+  greetingText: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 4,
+    letterSpacing: 0.3,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
-  subtitle: {
-    fontSize: 14,
-    marginTop: 2,
+    fontSize: 32,
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
   themeButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
   },
   themeIcon: {
     fontSize: 22,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    marginTop: 20,
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  statLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });
