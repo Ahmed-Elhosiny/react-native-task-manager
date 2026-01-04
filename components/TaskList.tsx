@@ -15,7 +15,7 @@ interface TaskListProps {
 
 /**
  * TaskList Component
- * Displays a scrollable list of tasks
+ * Modern scrollable list with beautiful empty state
  */
 const TaskList: React.FC<TaskListProps> = ({
   tasks,
@@ -25,16 +25,18 @@ const TaskList: React.FC<TaskListProps> = ({
   const { colors } = useTheme();
 
   /**
-   * Render empty state when no tasks exist
+   * Render beautiful empty state
    */
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Text style={[styles.emptyIcon]}>📝</Text>
+      <View style={[styles.emptyIconContainer, { backgroundColor: colors.primaryLight }]}>
+        <Text style={styles.emptyIcon}>📝</Text>
+      </View>
       <Text style={[styles.emptyTitle, { color: colors.text }]}>
-        No tasks yet!
+        No tasks yet
       </Text>
       <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-        Add your first task using the input above
+        Start by adding your first task above.{'\n'}Stay organized and productive!
       </Text>
     </View>
   );
@@ -42,7 +44,7 @@ const TaskList: React.FC<TaskListProps> = ({
   /**
    * Render individual task item
    */
-  const renderItem = ({ item }: { item: Task }) => (
+  const renderItem = ({ item, index }: { item: Task; index: number }) => (
     <TaskItem
       task={item}
       onToggleComplete={onToggleComplete}
@@ -50,28 +52,43 @@ const TaskList: React.FC<TaskListProps> = ({
     />
   );
 
-  // Count completed and total tasks for summary
-  const completedCount = tasks.filter((t) => t.completed).length;
+  /**
+   * Render section header
+   */
+  const renderHeader = () => {
+    if (tasks.length === 0) return null;
+    
+    const pendingTasks = tasks.filter(t => !t.completed);
+    const completedTasks = tasks.filter(t => t.completed);
+
+    return (
+      <View style={styles.sectionHeader}>
+        {pendingTasks.length > 0 && (
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            {pendingTasks.length} active task{pendingTasks.length !== 1 ? 's' : ''}
+          </Text>
+        )}
+      </View>
+    );
+  };
+
+  // Sort tasks: incomplete first, then completed
+  const sortedTasks = [...tasks].sort((a, b) => {
+    if (a.completed === b.completed) return 0;
+    return a.completed ? 1 : -1;
+  });
 
   return (
     <View style={styles.container}>
-      {/* Task summary */}
-      {tasks.length > 0 && (
-        <View style={styles.summaryContainer}>
-          <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
-            {completedCount} of {tasks.length} tasks completed
-          </Text>
-        </View>
-      )}
-
-      {/* Task list */}
       <FlatList
-        data={tasks}
+        data={sortedTasks}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyState}
         contentContainerStyle={tasks.length === 0 ? styles.emptyList : styles.list}
         showsVerticalScrollIndicator={false}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
     </View>
   );
@@ -81,16 +98,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  summaryContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+  sectionHeader: {
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
-  summaryText: {
-    fontSize: 14,
-    fontWeight: '500',
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   list: {
-    paddingBottom: 20,
+    paddingBottom: 40,
   },
   emptyList: {
     flex: 1,
@@ -99,22 +119,35 @@ const styles = StyleSheet.create({
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: 48,
+    marginTop: -60,
+  },
+  emptyIconContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
   },
   emptyIcon: {
-    fontSize: 64,
-    marginBottom: 16,
+    fontSize: 48,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    marginBottom: 8,
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: 12,
     textAlign: 'center',
+    letterSpacing: -0.3,
   },
   emptySubtitle: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 24,
+    fontWeight: '400',
+  },
+  separator: {
+    height: 2,
   },
 });
 
